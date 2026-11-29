@@ -11,7 +11,7 @@ in Rust for embedded systems. Embedded developers should be able to follow
 standard FreeRTOS design patterns with 100% of the supported feature surface
 available, while also gaining Rust syntax sugar.
 
-The 0.3.x line combines two interfaces in one crate:
+The 0.4.x line combines two interfaces in one crate:
 
 - `freertos_in_rust::kernel` is the close, C-shaped translation. It preserves
   FreeRTOS names, handles, storage rules, and control flow, and marks contracts
@@ -22,7 +22,7 @@ The 0.3.x line combines two interfaces in one crate:
 
 See [RUST_WRAPPER.md](RUST_WRAPPER.md) for details on the veneer API and its
 safety model.
-The crate remains under active development, so 0.3.x APIs _may_ still evolve.
+The crate remains under active development, so 0.4.x APIs _may_ still evolve.
 
 ## Translation baseline
 
@@ -34,9 +34,9 @@ is pinned to upstream commit
 in the Rust sources. The reference `FreeRTOS-Kernel/` tree is excluded from
 crate packages and is not compiled.
 
-Version 0.3.x is single-core. Separate SMP work remains experimental on the
+Version 0.4.x is single-core. Separate SMP work remains experimental on the
 `smp` branch. Its early boot scaffolding has run in QEMU, but it has not passed
-the two-core scheduler gate and is not part of the 0.3.0 crate API or the
+the two-core scheduler gate and is not part of the 0.4.0 crate API or the
 qualification below.
 
 ## Feature support
@@ -120,7 +120,7 @@ select exactly one hardware port:
 
 ```toml
 [dependencies]
-freertos-in-rust = { version = "0.3", default-features = false, features = [
+freertos-in-rust = { version = "0.4", default-features = false, features = [
     "port-cortex-m0",
     "heap-4",
     "user-config",
@@ -247,16 +247,16 @@ a configuration cross-compiles; a bounded QEMU guest additionally exercises
 the stated runtime behavior. Neither is a substitute for qualification on a
 particular board, clock tree, interrupt controller, and compiler profile.
 
-| Port / Rust target | Qualification in the 0.3 repair | Runtime evidence actually run | Important limits |
+| Port / Rust target | Qualification | Runtime evidence actually run | Important limits |
 |---|---|---|---|
 | `port-dummy` / host | **Build-only** | None; scheduler startup intentionally fails | Development and documentation scaffold only. |
 | Cortex-M0/M0+ / `thumbv6m-none-eabi` | Target `cargo check` and Clippy with `heap-4` plus all kernel capabilities; **QEMU- and hardware-tested** | `microbit`: smoke 3/3, kernel-core 5/5, ISR 4/4, allocator 4/4, stream/event/timer 6/6, port/context 7/7, tickless 3/3; LP-MSPM0G5187 dynamic task/queue/event-group regression | QEMU does not qualify a particular board clock tree or peripheral setup. The linked hardware regression records the exact board and flash flow. |
 | Cortex-M3 / `thumbv7m-none-eabi` | Target check and Clippy with `heap-4` plus all capabilities; **QEMU-tested** | `mps2-an385`: smoke 3/3, kernel-core 5/5, ISR 4/4, allocator 4/4, stream/event/timer 6/6, port/context 7/7, tickless 3/3 | Runtime evidence is for QEMU's MPS2 model, not a specific production MCU. |
 | Cortex-M4F / `thumbv7em-none-eabihf` | Target check and Clippy with `heap-4` plus all capabilities; **QEMU-tested** | `mps2-an386`: smoke 3/3, kernel-core 5/5, ISR 4/4, allocator 4/4, stream/event/timer 6/6, safe API 10/10, port/FPU context 8/8, tickless 3/3; static-only 8/8 | The static-only test uses a separate no-allocator firmware. Runtime evidence is for QEMU's MPS2 model. |
 | Cortex-M7 / `thumbv7em-none-eabihf` | Target check and Clippy with `heap-4` plus all capabilities; **QEMU-tested** | `mps2-an500`: smoke 3/3, kernel-core 5/5, ISR 4/4, allocator 4/4, stream/event/timer 6/6, port/FPU context 8/8, tickless 3/3 | ARM erratum 837070 handling for affected early M7 revisions is not implemented. |
-| RV32IMAC / `riscv32imac-unknown-none-elf` | Minimal and maximal target checks; **QEMU-tested** | `sifive_e` composite smoke: 10/10, covering traps/ISR yield, PLIC dispatch, MTIME rollover/fractional cadence, and tickless accounting | Single-hart, machine mode, and SiFive E only. The application callback must claim and complete external interrupt-controller sources. |
-| Cortex-A9 / `armv7a-none-eabi` | Focused target check with tickless/stats; **QEMU-tested** | `vexpress-a9` smoke: 7/7, including a non-tick early wake, repeated suppressed sleeps, periodic reload restoration, and WFI runtime accounting | The port assumes the vexpress-style MPCore private-peripheral/GIC mapping and SP804 integration. Validate addresses and clocks on real hardware. |
-| Cortex-A53 / `aarch64-unknown-none` | Focused target check with tickless/stats; **QEMU-tested** | `virt`: smoke 3/3, port/context 14/14 (including FPCR/FPSR and IRQ SIMD preservation), tickless 4/4, event/timer 3/3 | Runtime stats read `CNTPCT_EL0`; platform firmware or a higher exception level must permit EL1 access. |
+| RV32IMAC / `riscv32imac-unknown-none-elf` | Target check and Clippy with `heap-4` plus all capabilities; **QEMU-tested** | `sifive_e` composite smoke: 10/10, covering traps/ISR yield, PLIC dispatch, MTIME rollover/fractional cadence, and tickless accounting | Single-hart, machine mode, and SiFive E only. The application callback must claim and complete external interrupt-controller sources. |
+| Cortex-A9 / `armv7a-none-eabi` | Target check and Clippy with `heap-4` plus all capabilities; **QEMU-tested** | `vexpress-a9` smoke: 7/7, including a non-tick early wake, repeated suppressed sleeps, periodic reload restoration, and WFI runtime accounting | The port assumes the vexpress-style MPCore private-peripheral/GIC mapping and SP804 integration. Validate addresses and clocks on real hardware. |
+| Cortex-A53 / `aarch64-unknown-none` | Target check and Clippy with `heap-4` plus all capabilities; **QEMU-tested** | `virt`: smoke 3/3, port/context 14/14 (including FPCR/FPSR and IRQ SIMD preservation), tickless 4/4, event/timer 3/3 | Runtime stats read `CNTPCT_EL0`; platform firmware or a higher exception level must permit EL1 access. |
 
 The recovered LP-MSPM0G5187 application is preserved under
 [`hardware-tests/mspm0g5187`](hardware-tests/mspm0g5187/README.md) and is

@@ -229,6 +229,12 @@ impl ListItem_t {
     }
 }
 
+impl Default for ListItem_t {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // [AMENDMENT] TODO: MiniListItem_t support
 // For now, MiniListItem_t is the same as ListItem_t (configUSE_MINI_LIST_ITEM = 0)
 /// Mini list item (currently same as ListItem_t)
@@ -292,6 +298,12 @@ impl List_t {
             #[cfg(feature = "list-data-integrity-check")]
             xListIntegrityValue2: 0,
         }
+    }
+}
+
+impl Default for List_t {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

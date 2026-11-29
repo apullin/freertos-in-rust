@@ -8,16 +8,14 @@ use core::ptr;
 
 use crate::kernel::queue::{
     queueQUEUE_TYPE_BINARY_SEMAPHORE, queueSEND_TO_BACK, uxQueueMessagesWaiting,
-    uxQueueMessagesWaitingFromISR, xQueueCreateCountingSemaphoreStatic, xQueueGenericCreateStatic,
-    xQueueGenericSend, xQueueGiveFromISR, xQueueReceiveFromISR, xQueueSemaphoreTake, QueueHandle_t,
-    StaticQueue_t,
+    uxQueueMessagesWaitingFromISR, vQueueDelete, xQueueCreateCountingSemaphoreStatic,
+    xQueueGenericCreateStatic, xQueueGenericSend, xQueueGiveFromISR, xQueueReceiveFromISR,
+    xQueueSemaphoreTake, QueueHandle_t, StaticQueue_t,
 };
 #[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
-use crate::kernel::queue::{vQueueDelete, xQueueCreateCountingSemaphore, xQueueGenericCreate};
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
-use crate::sync::is_in_isr;
+use crate::kernel::queue::{xQueueCreateCountingSemaphore, xQueueGenericCreate};
 use crate::sync::task::TaskContext;
-use crate::sync::{assert_can_block, assert_task_context};
+use crate::sync::{assert_can_block, assert_task_context, is_in_isr};
 use crate::types::*;
 
 /// A binary semaphore for task synchronization.
@@ -214,7 +212,6 @@ impl BinarySemaphore {
     }
 
     /// Explicitly deletes the underlying FreeRTOS semaphore.
-    #[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
     pub fn delete(mut self, _context: &TaskContext) {
         assert_task_context("BinarySemaphore::delete");
         unsafe { vQueueDelete(self.handle) };
@@ -412,7 +409,6 @@ impl CountingSemaphore {
     }
 
     /// Explicitly deletes the underlying FreeRTOS semaphore.
-    #[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
     pub fn delete(mut self, _context: &TaskContext) {
         assert_task_context("CountingSemaphore::delete");
         unsafe { vQueueDelete(self.handle) };
@@ -420,7 +416,6 @@ impl CountingSemaphore {
     }
 }
 
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
 impl Drop for BinarySemaphore {
     fn drop(&mut self) {
         if self.owns_handle && !is_in_isr() {
@@ -430,7 +425,6 @@ impl Drop for BinarySemaphore {
     }
 }
 
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
 impl Drop for CountingSemaphore {
     fn drop(&mut self) {
         if self.owns_handle && !is_in_isr() {

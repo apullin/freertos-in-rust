@@ -28,21 +28,22 @@ SECTIONS
         KEEP(*(.vectors))
     } > RAM
 
-    .rodata ALIGN(8) :
+    .rodata ALIGN(16) :
     {
         *(.rodata*)
     } > RAM
 
-    .data ALIGN(8) :
+    .data ALIGN(16) :
     {
         *(.data*)
     } > RAM
 
-    .bss ALIGN(8) (NOLOAD) :
+    .bss ALIGN(16) (NOLOAD) :
     {
         __bss_start = .;
         *(.bss*)
         *(COMMON)
+        . = ALIGN(16);
         __bss_end = .;
     } > RAM
 
@@ -53,7 +54,7 @@ SECTIONS
     __stack_end = .;
 
     /* Heap */
-    . = ALIGN(8);
+    . = ALIGN(16);
     __heap_start = .;
     . = . + 0x20000; /* 128KB heap */
     __heap_end = .;

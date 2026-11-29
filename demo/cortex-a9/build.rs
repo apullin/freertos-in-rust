@@ -19,7 +19,6 @@ fn main() {
     // Compile the startup assembly
     cc::Build::new()
         .file("src/startup.S")
-        .flag("-mcpu=cortex-a9")
         .flag("-marm")
         .flag("-mfpu=neon-vfpv3")
         .flag("-mfloat-abi=hard")

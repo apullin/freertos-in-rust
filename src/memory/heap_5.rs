@@ -188,7 +188,7 @@ fn prv_region_bounds(region: &HeapRegion) -> Option<(usize, usize, usize)> {
         return None;
     }
 
-    let original_address = region.puc_start_address as usize;
+    let original_address = region.puc_start_address.addr();
     let adjustment = if (original_address & PORT_BYTE_ALIGNMENT_MASK) != 0 {
         portBYTE_ALIGNMENT - (original_address & PORT_BYTE_ALIGNMENT_MASK)
     } else {
@@ -286,11 +286,17 @@ pub unsafe fn vPortDefineHeapRegions<const N: usize>(regions: &[HeapRegion; N]) 
         };
 
         let px_previous_end = PX_END;
-        PX_END = ux_end_address as *mut BlockLink;
+        PX_END = region
+            .puc_start_address
+            .with_addr(ux_end_address)
+            .cast::<BlockLink>();
         (*PX_END).xBlockSize = 0;
         (*PX_END).pxNextFreeBlock = ptr::null_mut();
 
-        let px_first_free_block_in_region = ux_address as *mut BlockLink;
+        let px_first_free_block_in_region = region
+            .puc_start_address
+            .with_addr(ux_address)
+            .cast::<BlockLink>();
         (*px_first_free_block_in_region).xBlockSize = block_size;
         (*px_first_free_block_in_region).pxNextFreeBlock = PX_END;
 
@@ -685,7 +691,7 @@ unsafe fn prv_alloc_layout(layout: Layout) -> *mut u8 {
         return ptr::null_mut();
     }
 
-    let unaligned_address = raw.add(GLOBAL_ALLOC_HEADER_SIZE) as usize;
+    let unaligned_address = raw.add(GLOBAL_ALLOC_HEADER_SIZE).addr();
     let aligned_address = match unaligned_address.checked_add(alignment - 1) {
         Some(address) => address & !(alignment - 1),
         None => {
@@ -693,7 +699,7 @@ unsafe fn prv_alloc_layout(layout: Layout) -> *mut u8 {
             return ptr::null_mut();
         }
     };
-    let aligned = aligned_address as *mut u8;
+    let aligned = raw.with_addr(aligned_address);
 
     ptr::write_unaligned(aligned.sub(GLOBAL_ALLOC_HEADER_SIZE) as *mut *mut u8, raw);
     aligned

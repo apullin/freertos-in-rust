@@ -303,6 +303,12 @@ impl tskTaskControlBlock {
     }
 }
 
+impl Default for tskTaskControlBlock {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 // =============================================================================
 // Static Task Structure (for xTaskCreateStatic)
 // =============================================================================
@@ -325,6 +331,12 @@ impl StaticTask_t {
         StaticTask_t {
             _storage: core::mem::MaybeUninit::uninit(),
         }
+    }
+}
+
+impl Default for StaticTask_t {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -1252,13 +1264,12 @@ pub unsafe fn xTaskCreateStatic(
 ) -> TaskHandle_t {
     let mut xReturn: TaskHandle_t = ptr::null_mut();
 
-    let xStackSizeBytes = uxStackDepth.checked_mul(core::mem::size_of::<StackType_t>());
+    let Some(xStackSizeBytes) = uxStackDepth.checked_mul(core::mem::size_of::<StackType_t>())
+    else {
+        return ptr::null_mut();
+    };
 
-    if uxStackDepth > 0
-        && xStackSizeBytes.is_some()
-        && !puxStackBuffer.is_null()
-        && !pxTaskBuffer.is_null()
-    {
+    if uxStackDepth > 0 && !puxStackBuffer.is_null() && !pxTaskBuffer.is_null() {
         // Use the provided TCB buffer.
         let pxNewTCB = pxTaskBuffer as *mut TCB_t;
 
@@ -1295,7 +1306,7 @@ pub unsafe fn xTaskCreateStatic(
             ptr::write_bytes(
                 puxStackBuffer as *mut u8,
                 tskSTACK_FILL_BYTE,
-                xStackSizeBytes.unwrap(),
+                xStackSizeBytes,
             );
         }
 

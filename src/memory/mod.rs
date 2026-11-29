@@ -41,7 +41,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! freertos-in-rust = { version = "0.3", default-features = false, features = ["port-cortex-m4f", "heap-4"] }
+//! freertos-in-rust = { version = "0.4", default-features = false, features = ["port-cortex-m4f", "heap-4"] }
 //! ```
 //!
 //! ### heap-5 (Multiple regions)
@@ -53,7 +53,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! freertos-in-rust = { version = "0.3", default-features = false, features = ["port-cortex-m4f", "heap-5"] }
+//! freertos-in-rust = { version = "0.4", default-features = false, features = ["port-cortex-m4f", "heap-5"] }
 //! ```
 //!
 //! ```ignore
@@ -76,7 +76,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! freertos-in-rust = { version = "0.3", default-features = false, features = ["port-cortex-m4f", "alloc"] }
+//! freertos-in-rust = { version = "0.4", default-features = false, features = ["port-cortex-m4f", "alloc"] }
 //! ```
 //!
 //! Note: This wraps whatever allocator you provide. The kernel doesn't

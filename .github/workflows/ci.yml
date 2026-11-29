@@ -119,6 +119,7 @@ jobs:
       - name: Install Rust toolchain and supported targets
         uses: dtolnay/rust-toolchain@stable
         with:
+          components: clippy
           targets: >-
             thumbv6m-none-eabi,
             thumbv7m-none-eabi,

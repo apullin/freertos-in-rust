@@ -170,6 +170,12 @@ impl StaticEventGroup_t {
     }
 }
 
+impl Default for StaticEventGroup_t {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Static list placeholder type
 #[repr(C)]
 pub struct StaticList_t {
@@ -182,6 +188,12 @@ impl StaticList_t {
         StaticList_t {
             _data: List_t::new(),
         }
+    }
+}
+
+impl Default for StaticList_t {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

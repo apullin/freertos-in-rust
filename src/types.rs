@@ -196,6 +196,7 @@ pub type TaskFunction_t = extern "C" fn(*mut core::ffi::c_void);
 /// Convert milliseconds to ticks
 /// Equivalent to pdMS_TO_TICKS macro
 #[inline(always)]
+#[allow(clippy::unnecessary_cast)] // TickType_t may be u32 or u64 across ports
 pub const fn pdMS_TO_TICKS(xTimeInMs: TickType_t) -> TickType_t {
     // [AMENDMENT] Using const fn for compile-time evaluation where possible
     // Original: ( ( TickType_t ) ( ( ( uint64_t ) ( xTimeInMs ) * ( uint64_t ) configTICK_RATE_HZ ) / ( uint64_t ) 1000U ) )
@@ -222,6 +223,7 @@ pub const fn milliseconds_to_ticks_checked(xTimeInMs: u64) -> Option<TickType_t>
 /// Convert ticks to milliseconds
 /// Equivalent to pdTICKS_TO_MS macro
 #[inline(always)]
+#[allow(clippy::unnecessary_cast)] // TickType_t may be u32 or u64 across ports
 pub const fn pdTICKS_TO_MS(xTimeInTicks: TickType_t) -> TickType_t {
     let milliseconds =
         (xTimeInTicks as u64).wrapping_mul(1000u64) / crate::config::configTICK_RATE_HZ as u64;
@@ -332,6 +334,12 @@ impl TaskStatus_t {
             pxStackBase: core::ptr::null_mut(),
             usStackHighWaterMark: 0,
         }
+    }
+}
+
+impl Default for TaskStatus_t {
+    fn default() -> Self {
+        Self::new()
     }
 }
 

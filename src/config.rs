@@ -220,59 +220,6 @@ pub fn configASSERT(condition: bool) {
     }
 }
 
-#[cfg(test)]
-mod config_assert_tests {
-    use super::*;
-
-    #[test]
-    fn config_assert_accepts_true() {
-        configASSERT(true);
-    }
-
-    #[test]
-    #[should_panic(expected = "FreeRTOS assertion failed")]
-    fn config_assert_rejects_false_in_release_too() {
-        configASSERT(false);
-    }
-
-    #[test]
-    fn cargo_capabilities_match_exported_configuration_constants() {
-        assert_eq!(configUSE_MUTEXES != 0, cfg!(feature = "use-mutexes"));
-        assert_eq!(configUSE_QUEUE_SETS != 0, cfg!(feature = "queue-sets"));
-        assert_eq!(
-            INCLUDE_vTaskPrioritySet != 0,
-            cfg!(feature = "task-priority-set")
-        );
-        assert_eq!(
-            INCLUDE_uxTaskPriorityGet != 0,
-            cfg!(feature = "task-priority-set")
-        );
-        assert_eq!(INCLUDE_vTaskDelete != 0, cfg!(feature = "task-delete"));
-        assert_eq!(INCLUDE_vTaskSuspend != 0, cfg!(feature = "task-suspend"));
-        assert_eq!(
-            INCLUDE_xTaskResumeFromISR != 0,
-            cfg!(feature = "task-suspend")
-        );
-        assert_eq!(
-            INCLUDE_xQueueGetMutexHolder != 0,
-            cfg!(feature = "use-mutexes")
-        );
-        assert_eq!(
-            configGENERATE_RUN_TIME_STATS != 0,
-            cfg!(feature = "generate-run-time-stats")
-        );
-        assert_eq!(
-            configCHECK_FOR_STACK_OVERFLOW != 0,
-            cfg!(feature = "stack-overflow-check")
-        );
-
-        /* Unsupported context-switch modes are not advertised as Cargo
-         * capabilities. */
-        assert_eq!(configUSE_POSIX_ERRNO, 0);
-        assert_eq!(portCRITICAL_NESTING_IN_TCB, 0);
-    }
-}
-
 // =============================================================================
 // INCLUDE_* Function Inclusion
 // =============================================================================
@@ -490,3 +437,56 @@ pub const tskSET_NEW_STACKS_TO_KNOWN_VALUE: BaseType_t = if configCHECK_FOR_STAC
 /// Stacks are filled with this value and then scanned to determine
 /// how much has been used.
 pub const tskSTACK_FILL_BYTE: u8 = 0xA5;
+
+#[cfg(test)]
+mod config_assert_tests {
+    use super::*;
+
+    #[test]
+    fn config_assert_accepts_true() {
+        configASSERT(true);
+    }
+
+    #[test]
+    #[should_panic(expected = "FreeRTOS assertion failed")]
+    fn config_assert_rejects_false_in_release_too() {
+        configASSERT(false);
+    }
+
+    #[test]
+    fn cargo_capabilities_match_exported_configuration_constants() {
+        assert_eq!(configUSE_MUTEXES != 0, cfg!(feature = "use-mutexes"));
+        assert_eq!(configUSE_QUEUE_SETS != 0, cfg!(feature = "queue-sets"));
+        assert_eq!(
+            INCLUDE_vTaskPrioritySet != 0,
+            cfg!(feature = "task-priority-set")
+        );
+        assert_eq!(
+            INCLUDE_uxTaskPriorityGet != 0,
+            cfg!(feature = "task-priority-set")
+        );
+        assert_eq!(INCLUDE_vTaskDelete != 0, cfg!(feature = "task-delete"));
+        assert_eq!(INCLUDE_vTaskSuspend != 0, cfg!(feature = "task-suspend"));
+        assert_eq!(
+            INCLUDE_xTaskResumeFromISR != 0,
+            cfg!(feature = "task-suspend")
+        );
+        assert_eq!(
+            INCLUDE_xQueueGetMutexHolder != 0,
+            cfg!(feature = "use-mutexes")
+        );
+        assert_eq!(
+            configGENERATE_RUN_TIME_STATS != 0,
+            cfg!(feature = "generate-run-time-stats")
+        );
+        assert_eq!(
+            configCHECK_FOR_STACK_OVERFLOW != 0,
+            cfg!(feature = "stack-overflow-check")
+        );
+
+        /* Unsupported context-switch modes are not advertised as Cargo
+         * capabilities. */
+        assert_eq!(configUSE_POSIX_ERRNO, 0);
+        assert_eq!(portCRITICAL_NESTING_IN_TCB, 0);
+    }
+}

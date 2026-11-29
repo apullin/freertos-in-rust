@@ -280,6 +280,12 @@ impl StaticTimer_t {
     }
 }
 
+impl Default for StaticTimer_t {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 const _: () = assert!(core::mem::size_of::<StaticTimer_t>() == core::mem::size_of::<Timer_t>());
 const _: () = assert!(core::mem::align_of::<StaticTimer_t>() == core::mem::align_of::<Timer_t>());
 

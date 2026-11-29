@@ -160,6 +160,12 @@ impl StaticStreamBuffer_t {
     }
 }
 
+impl Default for StaticStreamBuffer_t {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// Message buffers use the same control-block storage as stream buffers.
 pub type StaticMessageBuffer_t = StaticStreamBuffer_t;
 

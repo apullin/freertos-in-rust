@@ -190,11 +190,17 @@ pub fn portENTER_CRITICAL() {
 
 #[inline(always)]
 pub fn portEXIT_CRITICAL() {
-    let previous = CRITICAL_NESTING
-        .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |nesting| {
-            nesting.checked_sub(1)
-        })
-        .expect("portEXIT_CRITICAL called with nesting equal to zero");
+    let mut previous = CRITICAL_NESTING.load(Ordering::SeqCst);
+    loop {
+        let next = previous
+            .checked_sub(1)
+            .expect("portEXIT_CRITICAL called with nesting equal to zero");
+        match CRITICAL_NESTING.compare_exchange(previous, next, Ordering::SeqCst, Ordering::SeqCst)
+        {
+            Ok(_) => break,
+            Err(observed) => previous = observed,
+        }
+    }
 
     if previous == 1 {
         portENABLE_INTERRUPTS();

@@ -229,7 +229,7 @@ pub unsafe fn pxPortInitialiseStack(
         pxStack = pxStack.sub(1);
 
         // LR - return address (prvTaskExitError would go here)
-        *pxStack = prvTaskExitError as StackType_t;
+        *pxStack = prvTaskExitError as *const () as StackType_t;
         pxStack = pxStack.sub(1);
 
         // R12 - skip initialization
@@ -256,7 +256,7 @@ pub unsafe fn pxPortInitialiseStack(
 }
 
 /// Called if a task returns from its implementing function
-fn prvTaskExitError() -> ! {
+extern "C" fn prvTaskExitError() -> ! {
     portDISABLE_INTERRUPTS();
     loop {
         unsafe {

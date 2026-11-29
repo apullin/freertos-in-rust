@@ -288,9 +288,6 @@ pub extern "C" fn main() -> ! {
     println("[Init] Task created successfully");
 
     println("[Init] Starting scheduler...");
-    unsafe {
-        core::arch::asm!("msr daifclr, #2");
-    }
     start_scheduler(context)
 }
 

@@ -294,7 +294,7 @@ pub unsafe fn pxPortInitialiseStack(
         *pxStack.add(1) = portINITIAL_MSTATUS;
 
         // [2] x1 (ra) - return address (prvTaskExitError)
-        *pxStack.add(2) = prvTaskExitError as StackType_t;
+        *pxStack.add(2) = prvTaskExitError as *const () as StackType_t;
 
         // [3]-[7] x5-x9 (t0-t2, s0/fp, s1) - initialize to 0
         for i in 3..8 {

@@ -37,7 +37,13 @@ use freertos_in_rust::types::*;
 // =============================================================================
 
 #[panic_handler]
-fn panic(_info: &PanicInfo) -> ! {
+fn panic(info: &PanicInfo) -> ! {
+    uart_print("[PANIC] ");
+    if let Some(location) = info.location() {
+        println(location.file());
+    } else {
+        println("unknown");
+    }
     loop {
         unsafe {
             core::arch::asm!("wfi");
@@ -121,6 +127,9 @@ static mut MEDIUM_TASK_TCB: StaticTask_t = StaticTask_t::new();
 static mut HIGH_TASK_STACK: [StackType_t; STACK_SIZE] = [0; STACK_SIZE];
 static mut HIGH_TASK_TCB: StaticTask_t = StaticTask_t::new();
 
+static mut SEM_WAITER_STACK: [StackType_t; STACK_SIZE] = [0; STACK_SIZE];
+static mut SEM_WAITER_TCB: StaticTask_t = StaticTask_t::new();
+
 // =============================================================================
 // Entry Point
 // =============================================================================
@@ -200,6 +209,17 @@ fn create_tasks(context: &TaskContext) {
         )
         .expect("Failed to create high priority task");
         println("[Init] High priority task created");
+
+        TaskHandle::spawn_static(
+            context,
+            b"SemWait\0",
+            &mut SEM_WAITER_STACK,
+            &mut SEM_WAITER_TCB,
+            PRIORITY_MEDIUM,
+            task_semaphore_waiter,
+        )
+        .expect("Failed to create semaphore waiter task");
+        println("[Init] Semaphore waiter task created");
     }
 }
 
@@ -287,5 +307,18 @@ extern "C" fn task_high_priority(_pvParameters: *mut c_void) {
         }
 
         freertos_in_rust::delay(&context, pdMS_TO_TICKS(1000));
+    }
+}
+
+extern "C" fn task_semaphore_waiter(_pvParameters: *mut c_void) {
+    // Safety: FreeRTOS invokes task entry points only in task context.
+    let context = unsafe { TaskContext::assume() };
+    let semaphore = get_semaphore!();
+    let mutex = get_mutex!();
+
+    loop {
+        assert!(semaphore.take(&context), "semaphore take failed");
+        let _guard = mutex.lock(&context).expect("mutex acquisition failed");
+        println("[SemWait] Semaphore received!");
     }
 }

@@ -61,11 +61,7 @@ dependencies = [
 
 [[package]]
 name = "freertos-in-rust"
-version = "0.3.0"
-dependencies = [
- "cortex-m",
- "cortex-m-rt",
-]
+version = "0.4.0"
 
 [[package]]
 name = "freertos-mspm0g5187-hardware-test"

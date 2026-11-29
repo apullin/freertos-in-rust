@@ -44,7 +44,7 @@ SECTIONS
     .rodata : {
         *(.rodata .rodata.*)
         *(.gnu.linkonce.r.*)
-        . = ALIGN(4);
+        . = ALIGN(8);
     } > RAM
 
     /* ARM exception handling tables (for C++ exceptions, not used) */
@@ -60,21 +60,22 @@ SECTIONS
 
     /* Initialized data */
     .data : {
+        . = ALIGN(8);
         __data_start = .;
         *(.data .data.*)
         *(.gnu.linkonce.d.*)
-        . = ALIGN(4);
+        . = ALIGN(8);
         __data_end = .;
     } > RAM
 
     /* Uninitialized data (BSS) */
     .bss (NOLOAD) : {
-        . = ALIGN(4);
+        . = ALIGN(8);
         __bss_start = .;
         *(.bss .bss.*)
         *(.gnu.linkonce.b.*)
         *(COMMON)
-        . = ALIGN(4);
+        . = ALIGN(8);
         __bss_end = .;
     } > RAM
 

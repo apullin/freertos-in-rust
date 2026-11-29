@@ -162,13 +162,31 @@ pub mod config;
 pub mod trace;
 pub mod types;
 
-// Port layer
+// Port layer (preserves C-shaped arithmetic, late init, and width-generic casts)
+#[allow(
+    clippy::implicit_saturating_sub,
+    clippy::needless_late_init,
+    clippy::unnecessary_cast
+)]
 pub mod port;
 
 // Memory management
 pub mod memory;
 
-// Kernel modules
+// Kernel modules (intentionally preserve C-shaped control flow and pointer idioms)
+#[allow(
+    clippy::assign_op_pattern,
+    clippy::cmp_null,
+    clippy::collapsible_if,
+    clippy::let_and_return,
+    clippy::manual_c_str_literals,
+    clippy::manual_swap,
+    clippy::needless_late_init,
+    clippy::needless_range_loop,
+    clippy::ptr_eq,
+    clippy::too_many_arguments,
+    clippy::unnecessary_cast
+)]
 pub mod kernel;
 
 // Safe synchronization wrappers. Individual capabilities such as Mutex,

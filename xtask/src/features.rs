@@ -94,6 +94,7 @@ pub fn test_host(repository: &Path) -> Result<(), String> {
             "host tests (debug)"
         };
         let mut command = cargo(repository);
+        deny_warnings(&mut command);
         command
             .arg("test")
             .arg("--no-default-features")
@@ -123,10 +124,13 @@ pub fn check(repository: &Path) -> Result<(), String> {
             }
             let name = allocator.unwrap_or("static-only");
             let mut command = check_command(repository, &features, port.target);
+            deny_warnings(&mut command);
             run_positive(&format!("{} + {name}", port.feature), &mut command)?;
             checks += 1;
         }
         if port.target.is_some() {
+            check_clippy(repository, port, &defined)?;
+            checks += 1;
             check_codegen(repository, port)?;
         }
     }
@@ -138,6 +142,7 @@ pub fn check(repository: &Path) -> Result<(), String> {
     {
         let mut command =
             check_command(repository, &["port-test", "std", "alloc", capability], None);
+        deny_warnings(&mut command);
         run_positive(&format!("individual capability {capability}"), &mut command)?;
         checks += 1;
     }
@@ -155,7 +160,17 @@ pub fn check(repository: &Path) -> Result<(), String> {
         features
     };
     let mut command = check_command(repository, &maximal, None);
+    deny_warnings(&mut command);
     run_positive("maximal compatible host configuration", &mut command)?;
+    checks += 1;
+
+    let mut clippy_host = cargo(repository);
+    clippy_host
+        .args(["clippy", "--all-targets", "--no-default-features"])
+        .arg("--features")
+        .arg(maximal.join(","))
+        .args(["--", "-D", "warnings"]);
+    run_positive("host clippy (all targets)", &mut clippy_host)?;
     checks += 1;
 
     let docs_port = if defined.contains("port-dummy") {
@@ -221,11 +236,31 @@ fn defined_features(repository: &Path) -> Result<BTreeSet<String>, String> {
     Ok(parse_features(&contents))
 }
 
+fn check_clippy(repository: &Path, port: &Port, defined: &BTreeSet<String>) -> Result<(), String> {
+    let mut features = vec![port.feature, "heap-4"];
+    if defined.contains("all-kernel-features") {
+        features.push("all-kernel-features");
+    }
+    let mut command = cargo(repository);
+    command
+        .args(["clippy", "--no-default-features"])
+        .arg("--target")
+        .arg(port.target.unwrap())
+        .arg("--features")
+        .arg(features.join(","))
+        .args(["--", "-D", "warnings"]);
+    run_positive(
+        &format!("{} + heap-4 + all-kernel-features clippy", port.feature),
+        &mut command,
+    )
+}
+
 fn check_codegen(repository: &Path, port: &Port) -> Result<(), String> {
     let directory = repository.join("target/xtask/codegen");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let ir_path = directory.join(format!("{}.ll", port.feature));
     let mut command = cargo(repository);
+    deny_warnings(&mut command);
     command
         .args([
             "rustc",
@@ -303,6 +338,14 @@ fn check_command(repository: &Path, features: &[&str], target: Option<&str>) -> 
         command.arg("--target").arg(target);
     }
     command
+}
+
+fn deny_warnings(command: &mut Command) {
+    let flags = match env::var("RUSTFLAGS") {
+        Ok(existing) if !existing.trim().is_empty() => format!("{existing} -D warnings"),
+        _ => "-D warnings".to_owned(),
+    };
+    command.env("RUSTFLAGS", flags);
 }
 
 fn cargo(repository: &Path) -> Command {

@@ -8,18 +8,16 @@ use core::ffi::c_void;
 use core::marker::PhantomData;
 use core::mem::{size_of, MaybeUninit};
 
+#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
+use crate::kernel::queue::xQueueGenericCreate;
 use crate::kernel::queue::{
     queueQUEUE_TYPE_BASE, queueSEND_TO_BACK, queueSEND_TO_FRONT, uxQueueMessagesWaitingFromISR,
-    xQueueGenericCreateStatic, xQueueGenericSend, xQueueIsQueueEmptyFromISR,
+    vQueueDelete, xQueueGenericCreateStatic, xQueueGenericSend, xQueueIsQueueEmptyFromISR,
     xQueueIsQueueFullFromISR, xQueuePeek, xQueuePeekFromISR, xQueueReceive, xQueueReceiveFromISR,
     xQueueSendToBackFromISR, xQueueSendToFrontFromISR, QueueHandle_t, StaticQueue_t,
 };
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
-use crate::kernel::queue::{vQueueDelete, xQueueGenericCreate};
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
-use crate::sync::is_in_isr;
 use crate::sync::task::TaskContext;
-use crate::sync::{assert_can_block, assert_task_context};
+use crate::sync::{assert_can_block, assert_task_context, is_in_isr};
 use crate::types::*;
 
 /// A type-safe FIFO queue for inter-task communication.
@@ -476,7 +474,6 @@ impl<T: Copy> Queue<T> {
     }
 
     /// Explicitly deletes the underlying FreeRTOS queue.
-    #[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
     pub fn delete(mut self, _context: &TaskContext) {
         assert_task_context("Queue::delete");
         unsafe { vQueueDelete(self.handle) };
@@ -484,7 +481,6 @@ impl<T: Copy> Queue<T> {
     }
 }
 
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
 impl<T: Copy> Drop for Queue<T> {
     fn drop(&mut self) {
         // vQueueDelete is a task-context API. If destruction happens in an
@@ -511,5 +507,30 @@ mod tests {
     fn queue_send_sync_tracks_item_send() {
         fn assert_send_sync<T: Send + Sync>() {}
         assert_send_sync::<Queue<u32>>();
+    }
+
+    #[cfg(feature = "queue-registry")]
+    #[test]
+    fn static_queue_drop_unregisters_from_queue_registry() {
+        use crate::kernel::queue::{pcQueueGetName, vQueueAddToRegistry};
+
+        crate::port::test_port_reset();
+        let storage = std::boxed::Box::leak(std::boxed::Box::new([0_u32; 2]));
+        let control = std::boxed::Box::leak(std::boxed::Box::new(StaticQueue_t::new()));
+        let context = unsafe { TaskContext::assume() };
+        let queue =
+            Queue::new_static(&context, storage, control).expect("static queue creation failed");
+        let raw = unsafe { queue.raw_handle() };
+
+        unsafe {
+            vQueueAddToRegistry(raw, c"StaticQ".as_ptr().cast::<u8>());
+            assert!(!pcQueueGetName(raw).is_null());
+        }
+
+        drop(queue);
+
+        unsafe {
+            assert!(pcQueueGetName(raw).is_null());
+        }
     }
 }

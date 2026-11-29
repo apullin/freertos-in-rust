@@ -7,7 +7,7 @@
 
 [package]
 name = "freertos-in-rust"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 authors = ["FreeRTOS-in-Rust Contributors"]
 description = "Pure-Rust no_std FreeRTOS kernel translation with safe Rust APIs"
@@ -43,11 +43,11 @@ default = ["port-dummy"]
 # Port selection (exactly one should be enabled)
 # Each port specifies its arch width and tick width
 port-dummy = ["arch-32bit", "tick-32bit"]  # For testing only
-port-cortex-m0 = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
-port-cortex-m3 = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
-port-cortex-m4f = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
-port-cortex-m7 = ["dep:cortex-m", "dep:cortex-m-rt", "arch-32bit", "tick-32bit"]
-port-riscv32 = ["dep:riscv", "dep:riscv-rt", "arch-32bit", "tick-32bit"]
+port-cortex-m0 = ["arch-32bit", "tick-32bit"]
+port-cortex-m3 = ["dep:cortex-m", "arch-32bit", "tick-32bit"]
+port-cortex-m4f = ["dep:cortex-m", "arch-32bit", "tick-32bit"]
+port-cortex-m7 = ["dep:cortex-m", "arch-32bit", "tick-32bit"]
+port-riscv32 = ["arch-32bit", "tick-32bit"]
 port-cortex-a9 = ["arch-32bit", "tick-32bit"]
 port-cortex-a53 = ["arch-64bit", "tick-64bit"]
 port-test = ["std", "arch-32bit", "tick-32bit"]  # Deterministic host test port
@@ -130,14 +130,8 @@ tickless-idle = []            # configUSE_TICKLESS_IDLE
 # mini-list-item = []  # configUSE_MINI_LIST_ITEM optimization
 
 [dependencies]
-# Cortex-M support (optional, for port-cortex-m*)
+# Cortex-M register/barrier support (optional, for port-cortex-m3/m4f/m7)
 cortex-m = { version = "0.7", optional = true }
-cortex-m-rt = { version = "0.7", optional = true }
-
-# RISC-V support (optional, for port-riscv32)
-riscv = { version = "0.12", optional = true }
-# 0.16 keeps startup assembly contiguous across global_asm expansion.
-riscv-rt = { version = "0.16", optional = true }
 
 [dev-dependencies]
 

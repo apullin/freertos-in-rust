@@ -1,5 +1,48 @@
 # Changelog
 
+## 0.4.0 - 2026-11-28
+
+### Breaking changes
+
+- Marked `sync::TaskHandle::delete` as `unsafe fn`: deleting another task skips
+  its stack destructors and requires the caller to coordinate shutdown so the
+  target holds no mutexes or outstanding kernel waiter references.
+- Removed unused optional `cortex-m-rt`, `riscv`, and `riscv-rt` dependencies
+  (and their implicit Cargo features) from the library crate, as well as the
+  unused `cortex-m` link on `port-cortex-m0`. `cortex-m` remains optional for
+  `port-cortex-m3`, `port-cortex-m4f`, and `port-cortex-m7`.
+
+### Kernel, allocator, and port fixes
+
+- Replaced `pxCurrentTCB` with the highest-priority remaining ready task when
+  deleting the selected task before the scheduler starts.
+- Rechecked stream-buffer trigger levels before completing a receive wakeup
+  after a delayed send.
+- Guarded `FreeRtosAllocator` (`heap-4` and `heap-5`) against ISR allocation
+  and deallocation, and migrated `heap_4`/`heap_5` pointer arithmetic to strict
+  provenance (`.addr()` / `.with_addr()`), passing Miri under
+  `-Zmiri-strict-provenance`.
+- Preserved complete FP/SIMD state (`Q0`-`Q31`, `FPCR`, `FPSR`) across
+  Cortex-A53 IRQ callbacks and hardened optimized compiler memory barriers
+  across all hardware ports, verified by LLVM-IR codegen probes.
+
+### Safe Rust veneer and ergonomics
+
+- Enabled `.delete()` and `Drop` unconditionally on `Queue`, `Mutex`,
+  `BinarySemaphore`, and `CountingSemaphore` in static-only configurations so
+  static objects unregister from `queue-registry` on drop.
+- Implemented `Default` for `StaticTask_t`, `StaticQueue_t`, `StaticTimer_t`,
+  `StaticEventGroup_t`, `StaticStreamBuffer_t`, `StaticList_t`, `List_t`,
+  `ListItem_t`, `TaskStatus_t`, and `tskTaskControlBlock`.
+
+### Tooling, demos, and CI
+
+- Updated for Rust/Cargo 1.100+ with `-D warnings` and per-port + host
+  `cargo clippy -- -D warnings` enforced in `xtask check-features` and CI.
+- Repaired Cortex-A9 and RV32 demo semaphore consumer tasks, Cortex-A53 `.bss`
+  16-byte linker alignment, Cortex-A9/A53 pre-scheduler IRQ masking, and RV32
+  `riscv-rt` 0.16 startup assembly compatibility.
+
 ## 0.3.0 - 2026-07-10
 
 This release combines the corrected single-core kernel and the Rust safe veneer

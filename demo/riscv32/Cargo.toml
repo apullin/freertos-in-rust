@@ -33,9 +33,7 @@ freertos-in-rust = { path = "../..", default-features = false, features = [
     "generate-run-time-stats",
 ] }
 
-riscv = "0.12"
 riscv-rt = "0.16"
-panic-halt = "1.0"
 
 [profile.dev]
 opt-level = "s"

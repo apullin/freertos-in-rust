@@ -7,16 +7,14 @@
 use core::cell::UnsafeCell;
 use core::ops::{Deref, DerefMut};
 
+#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
+use crate::kernel::queue::xQueueCreateMutex;
 use crate::kernel::queue::{
-    queueQUEUE_TYPE_MUTEX, queueSEND_TO_BACK, xQueueCreateMutexStatic, xQueueGenericSend,
-    xQueueSemaphoreTake, QueueHandle_t, StaticQueue_t,
+    queueQUEUE_TYPE_MUTEX, queueSEND_TO_BACK, vQueueDelete, xQueueCreateMutexStatic,
+    xQueueGenericSend, xQueueSemaphoreTake, QueueHandle_t, StaticQueue_t,
 };
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
-use crate::kernel::queue::{vQueueDelete, xQueueCreateMutex};
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
-use crate::sync::is_in_isr;
 use crate::sync::task::TaskContext;
-use crate::sync::{assert_can_block, assert_task_context};
+use crate::sync::{assert_can_block, assert_task_context, is_in_isr};
 use crate::types::*;
 
 /// A mutual exclusion primitive with priority inheritance.
@@ -229,7 +227,6 @@ impl<T> Mutex<T> {
     /// Explicitly deletes the underlying FreeRTOS mutex.
     ///
     /// Static mutex storage is not freed; FreeRTOS merely retires the handle.
-    #[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
     pub fn delete(mut self, _context: &TaskContext) {
         assert_task_context("Mutex::delete");
         unsafe { vQueueDelete(self.handle) };
@@ -244,7 +241,6 @@ impl<T> Mutex<T> {
     }
 }
 
-#[cfg(any(feature = "alloc", feature = "heap-4", feature = "heap-5"))]
 impl<T> Drop for Mutex<T> {
     fn drop(&mut self) {
         // Queue deletion is not ISR-safe. A value dropped from an ISR is

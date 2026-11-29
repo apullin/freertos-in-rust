@@ -483,7 +483,7 @@ pub unsafe fn pxPortInitialiseStack(
         pxStack = pxStack.wrapping_sub(1);
         *pxStack = 0x00;
         pxStack = pxStack.wrapping_sub(1);
-        *pxStack = prvTaskExitError as StackType_t;
+        *pxStack = prvTaskExitError as *const () as StackType_t;
 
         // SPSR_EL1
         pxStack = pxStack.wrapping_sub(1);
@@ -506,7 +506,7 @@ pub unsafe fn pxPortInitialiseStack(
 }
 
 /// Called if a task returns from its implementing function
-fn prvTaskExitError() -> ! {
+extern "C" fn prvTaskExitError() -> ! {
     configASSERT(false);
     portDISABLE_INTERRUPTS();
     loop {

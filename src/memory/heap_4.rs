@@ -144,14 +144,16 @@ fn heap_get_block_size(block: &BlockLink) -> usize {
 /// Sets up the free list with a single block spanning the entire heap.
 unsafe fn prv_heap_init() {
     // [AMENDMENT] Keep writable provenance; as_ptr() would borrow the heap shared.
-    let mut ux_start_address = ptr::addr_of_mut!(UC_HEAP).cast::<u8>() as usize;
+    let puc_heap = ptr::addr_of_mut!(UC_HEAP).cast::<u8>();
+    let ux_heap_base = puc_heap.addr();
+    let mut ux_start_address = ux_heap_base;
     let mut x_total_heap_size = configTOTAL_HEAP_SIZE;
 
     // Ensure the heap starts on a correctly aligned boundary
     if (ux_start_address & PORT_BYTE_ALIGNMENT_MASK) != 0 {
         ux_start_address += PORT_BYTE_ALIGNMENT_MASK;
         ux_start_address &= !PORT_BYTE_ALIGNMENT_MASK;
-        x_total_heap_size -= ux_start_address - (ptr::addr_of_mut!(UC_HEAP).cast::<u8>() as usize);
+        x_total_heap_size -= ux_start_address - ux_heap_base;
     }
 
     // Calculate end address (leaving room for end marker)
@@ -160,16 +162,16 @@ unsafe fn prv_heap_init() {
     ux_end_address &= !PORT_BYTE_ALIGNMENT_MASK;
 
     // Set up the end marker
-    PX_END = ux_end_address as *mut BlockLink;
+    PX_END = puc_heap.with_addr(ux_end_address).cast::<BlockLink>();
     (*PX_END).xBlockSize = 0;
     (*PX_END).pxNextFreeBlock = ptr::null_mut();
 
     // Set up the start sentinel to point to the first free block
-    X_START.pxNextFreeBlock = ux_start_address as *mut BlockLink;
+    let px_first_free_block = puc_heap.with_addr(ux_start_address).cast::<BlockLink>();
+    X_START.pxNextFreeBlock = px_first_free_block;
     X_START.xBlockSize = 0;
 
     // Create the first (and only) free block spanning the usable heap
-    let px_first_free_block = ux_start_address as *mut BlockLink;
     (*px_first_free_block).xBlockSize = ux_end_address - ux_start_address;
     (*px_first_free_block).pxNextFreeBlock = PX_END;
 
@@ -548,7 +550,7 @@ unsafe fn prv_alloc_layout(layout: Layout) -> *mut u8 {
         return ptr::null_mut();
     }
 
-    let unaligned_address = raw.add(GLOBAL_ALLOC_HEADER_SIZE) as usize;
+    let unaligned_address = raw.add(GLOBAL_ALLOC_HEADER_SIZE).addr();
     let aligned_address = match unaligned_address.checked_add(alignment - 1) {
         Some(address) => address & !(alignment - 1),
         None => {
@@ -556,7 +558,7 @@ unsafe fn prv_alloc_layout(layout: Layout) -> *mut u8 {
             return ptr::null_mut();
         }
     };
-    let aligned = aligned_address as *mut u8;
+    let aligned = raw.with_addr(aligned_address);
 
     ptr::write_unaligned(aligned.sub(GLOBAL_ALLOC_HEADER_SIZE) as *mut *mut u8, raw);
     aligned

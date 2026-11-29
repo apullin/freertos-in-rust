@@ -387,7 +387,7 @@ pub unsafe fn pxPortInitialiseStack(
 
         // SPSR - System mode, ARM state (check for Thumb entry)
         let mut spsr = portINITIAL_SPSR;
-        if (pxCode as u32 & portTHUMB_MODE_ADDRESS) != 0 {
+        if ((pxCode as usize as u32) & portTHUMB_MODE_ADDRESS) != 0 {
             spsr |= portTHUMB_MODE_BIT;
         }
         *pxStack = spsr;
@@ -398,7 +398,7 @@ pub unsafe fn pxPortInitialiseStack(
         pxStack = pxStack.sub(1);
 
         // LR (R14) - task exit error handler
-        *pxStack = prvTaskExitError as StackType_t;
+        *pxStack = prvTaskExitError as *const () as StackType_t;
         pxStack = pxStack.sub(1);
 
         // R12
@@ -465,7 +465,7 @@ pub unsafe fn pxPortInitialiseStack(
 }
 
 /// Called if a task returns from its implementing function
-fn prvTaskExitError() -> ! {
+extern "C" fn prvTaskExitError() -> ! {
     // Tasks should never return. If they do, halt.
     configASSERT(false);
     portDISABLE_INTERRUPTS();
